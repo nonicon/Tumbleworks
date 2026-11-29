@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumbleworks — a 2D physics sandbox</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #1c2733;
+    color: #eef3f6;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  header {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 10px 18px 6px;
+    flex-wrap: wrap;
+  }
+  header h1 { margin: 0; font-size: 26px; letter-spacing: 0.5px; }
+  header h1 span { color: #ffd23e; }
+  #challenge-name { font-size: 15px; color: #9fd0f2; font-weight: 600; }
+  #score { font-size: 14px; color: #ffd23e; font-weight: 600; }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    padding: 8px 18px;
+    background: #243241;
+    border-top: 1px solid #33465a;
+    border-bottom: 1px solid #33465a;
+  }
+  .group { display: flex; gap: 6px; align-items: center; margin-right: 14px; }
+  .group-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #8fa6b8; margin-right: 2px; }
+  button {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: #eef3f6;
+    background: #33465a;
+    border: 1px solid #4a6178;
+    border-radius: 6px;
+    padding: 7px 11px;
+    cursor: pointer;
+  }
+  button:hover { background: #41586f; }
+  button.active { background: #ffd23e; color: #1c2733; border-color: #ffd23e; }
+  button.mat-wood { border-left: 5px solid #b07a3e; }
+  button.mat-stone { border-left: 5px solid #8d9299; }
+  button.mat-rubber { border-left: 5px solid #d84a4a; }
+  button.mat-ice { border-left: 5px solid #a8d8e8; }
+  button.mat-glass { border-left: 5px solid #bfe3ea; }
+  button.mat-metal { border-left: 5px solid #7d838d; }
+  button.mat-balloon { border-left: 5px solid #e86a9c; }
+  main { padding: 12px 18px 18px; max-width: 1320px; margin: 0 auto; }
+  #stage { position: relative; }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #7ec3ee;
+    border-radius: 8px;
+    border: 1px solid #33465a;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  #hint { margin: 10px 2px 0; font-size: 14px; color: #b9cbd9; }
+  #stats { margin: 4px 2px 0; font-size: 12px; color: #7d93a5; }
+  #toast {
+    position: absolute;
+    left: 50%;
+    top: 14px;
+    transform: translateX(-50%);
+    background: rgba(20, 30, 40, 0.88);
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 14px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  #toast.show { opacity: 1; }
+  #shot-caption {
+    position: absolute;
+    left: 14px;
+    bottom: 12px;
+    background: rgba(20, 30, 40, 0.8);
+    color: #ffd23e;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 6px;
+  }
+  #help {
+    display: none;
+    margin-top: 10px;
+    padding: 12px 16px;
+    background: #243241;
+    border: 1px solid #33465a;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #c8d8e4;
+  }
+  #help.open { display: block; }
+  #help b { color: #ffd23e; }
+  footer { padding: 0 18px 18px; font-size: 12px; color: #7d93a5; }
+  kbd {
+    background: #33465a;
+    border: 1px solid #4a6178;
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: inherit;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Tumble<span>works</span></h1>
+  <span id="challenge-name">Sandbox</span>
+  <span id="score"></span>
+</header>
+
+<div class="toolbar">
+  <div class="group">
+    <span class="group-label">Challenge</span>
+    <button data-challenge="sandbox" class="active">Sandbox</button>
+    <button data-challenge="tower">Tower Takedown</button>
+    <button data-challenge="bridge">Bridge the Gap</button>
+    <button data-challenge="catapult">Catapult</button>
+  </div>
+  <div class="group">
+    <span class="group-label">Tool</span>
+    <button data-tool="grab" class="active">Grab</button>
+    <button data-tool="box">Box</button>
+    <button data-tool="ball">Ball</button>
+    <button data-tool="tnt">TNT</button>
+    <button data-tool="wrecking">Wrecking Ball</button>
+    <button data-tool="rope">Rope</button>
+    <button data-tool="pin">Pin</button>
+    <button data-tool="spring">Spring</button>
+    <button data-tool="weld">Weld</button>
+    <button data-tool="erase">Erase</button>
+  </div>
+  <div class="group">
+    <span class="group-label">Material</span>
+    <button data-material="wood" class="mat-wood active">Wood</button>
+    <button data-material="stone" class="mat-stone">Stone</button>
+    <button data-material="rubber" class="mat-rubber">Rubber</button>
+    <button data-material="ice" class="mat-ice">Ice</button>
+    <button data-material="glass" class="mat-glass">Glass</button>
+    <button data-material="metal" class="mat-metal">Metal</button>
+    <button data-material="balloon" class="mat-balloon">Balloon</button>
+  </div>
+  <div class="group">
+    <button id="btn-launch">Launch Ball</button>
+    <button id="btn-roll">Roll Crate</button>
+    <button id="btn-clear">Clear</button>
+    <button id="btn-reset">Reset</button>
+    <button id="btn-pause">Pause</button>
+    <button id="btn-sound">Sound: On</button>
+    <button id="btn-help">Help</button>
+  </div>
+</div>
+
+<main>
+  <div id="stage">
+    <canvas id="game" width="1280" height="800"></canvas>
+    <div id="toast"></div>
+  </div>
+  <p id="hint">Build with the toolbar, then smash it. Drag parts to move them.</p>
+  <p id="stats"></p>
+  <div id="help">
+    <b>How to play:</b> Pick a challenge, then build with the toolbar.
+    <b>Grab</b> drags any part. <b>Box</b> and <b>Ball</b> spawn the chosen material where you click.
+    <b>TNT</b> places explosives that go off on a hard knock — click one to set it off.
+    <b>Rope</b>, <b>Pin</b>, <b>Spring</b> and <b>Weld</b> connect two parts: click the first part, then the second.
+    <b>Wrecking Ball</b> launches a heavy ball at the tower.
+    Materials behave differently: rubber bounces, ice slides, glass shatters, balloons float, metal is heavy.
+    Keys: <kbd>1</kbd>–<kbd>4</kbd> challenges, <kbd>Space</kbd> pause, <kbd>G</kbd> grab, <kbd>B</kbd> box, <kbd>T</kbd> TNT.
+  </div>
+</main>
+
+<footer>Tumbleworks — an original 2D physics sandbox. All art and sound are generated in code; no assets are loaded from the network.</footer>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
